@@ -1,390 +1,1781 @@
-import { useState } from 'react';
-import { Compass, Expand, MessageCircle, Ruler, X } from 'lucide-react';
-import { CONTACT_PERSON, HOUSE_TYPES, buildWhatsAppUrl } from '../data/properties';
+import { useState } from "react";
+import { Compass, Expand, MessageCircle, Ruler, X } from "lucide-react";
+import {
+  CONTACT_PERSON,
+  HOUSE_TYPES,
+  buildWhatsAppUrl,
+} from "../data/properties";
 
-function ArchitecturalFloorPlan({ unitId }) {
-  if (unitId === 'type-36') {
-    // Denah Type 36+/90 — ukuran besar penuh & bentuk persis PDF Halaman 2
-    return (
-      <svg
-        viewBox="0 0 540 620"
-        className="h-auto w-full rounded-lg border border-zinc-200 bg-white"
-      >
-        <defs>
-          <linearGradient id="lawn-grad-36" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#65a30d" />
-            <stop offset="100%" stopColor="#3f6212" />
-          </linearGradient>
-          <pattern id="wood-36" width="12" height="24" patternUnits="userSpaceOnUse">
-            <rect width="12" height="24" fill="#9a5b25" />
-            <line x1="0" y1="0" x2="0" y2="24" stroke="#78350f" strokeWidth="0.7" />
-          </pattern>
-        </defs>
-        <rect width="540" height="620" fill="#ffffff" />
+// Denah Type 36 — mengikuti gambar referensi (kavling 8.00 x 12.00 m)
+// Skala: 44 px = 1 m. Kavling: x 94..446, y 50..578
 
-        {/* Dimension Guides */}
-        <g stroke="#52525b" strokeWidth="1" fill="#3f3f46" fontSize="10" fontFamily="monospace">
-          {/* Top dims: 3075 | 1000 | 2000 | 1525 */}
-          <line x1="60" y1="26" x2="480" y2="26" />
-          <line x1="60" y1="20" x2="60" y2="32" />
-          <line x1="230" y1="20" x2="230" y2="32" />
-          <line x1="286" y1="20" x2="286" y2="32" />
-          <line x1="396" y1="20" x2="396" y2="32" />
-          <line x1="480" y1="20" x2="480" y2="32" />
-          <text x="145" y="19" textAnchor="middle">3075</text>
-          <text x="258" y="19" textAnchor="middle">1000</text>
-          <text x="341" y="19" textAnchor="middle">2000</text>
-          <text x="438" y="19" textAnchor="middle">1525</text>
+function Tree({ cx, cy, r = 24 }) {
+  return (
+    <g>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill="#2f5d1a"
+        stroke="#1f3d0f"
+        strokeWidth="0.8"
+      />
+      <circle
+        cx={cx - r * 0.3}
+        cy={cy - r * 0.3}
+        r={r * 0.6}
+        fill="#4d8a2a"
+        opacity="0.9"
+      />
+      <circle
+        cx={cx + r * 0.35}
+        cy={cy + r * 0.2}
+        r={r * 0.45}
+        fill="#3d7220"
+        opacity="0.9"
+      />
+      <circle
+        cx={cx - r * 0.1}
+        cy={cy + r * 0.45}
+        r={r * 0.3}
+        fill="#6aa83a"
+        opacity="0.8"
+      />
+    </g>
+  );
+}
 
-          {/* Left dims (12000) */}
-          <line x1="38" y1="42" x2="38" y2="578" />
-          <line x1="32" y1="42" x2="44" y2="42" />
-          <line x1="32" y1="112" x2="44" y2="112" />
-          <line x1="32" y1="244" x2="44" y2="244" />
-          <line x1="32" y1="378" x2="44" y2="378" />
-          <line x1="32" y1="578" x2="44" y2="578" />
-          <text x="27" y="78" textAnchor="middle" transform="rotate(-90 27 78)">1500</text>
-          <text x="27" y="178" textAnchor="middle" transform="rotate(-90 27 178)">3000</text>
-          <text x="27" y="310" textAnchor="middle" transform="rotate(-90 27 310)">3000</text>
-          <text x="27" y="478" textAnchor="middle" transform="rotate(-90 27 478)">4500</text>
-          <text x="14" y="310" textAnchor="middle" fontWeight="700" transform="rotate(-90 14 310)">
-            12000
+function Bed({ x, y }) {
+  // tempat tidur dengan kepala di kiri
+  return (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width="84"
+        height="60"
+        rx="2"
+        fill="#e6d8b8"
+        stroke="#78350f"
+        strokeWidth="1"
+      />
+      <rect
+        x={x + 4}
+        y={y + 5}
+        width="20"
+        height="21"
+        rx="4"
+        fill="#d9cba8"
+        stroke="#a89468"
+        strokeWidth="0.8"
+      />
+      <rect
+        x={x + 4}
+        y={y + 34}
+        width="20"
+        height="21"
+        rx="4"
+        fill="#d9cba8"
+        stroke="#a89468"
+        strokeWidth="0.8"
+      />
+      <rect
+        x={x + 30}
+        y={y + 2}
+        width="52"
+        height="56"
+        fill="#d6c79f"
+        stroke="#a89468"
+        strokeWidth="0.8"
+      />
+    </g>
+  );
+}
+
+function DimH({ y, ticks, labels, bold = false, labelY }) {
+  const x1 = ticks[0];
+  const x2 = ticks[ticks.length - 1];
+  return (
+    <g>
+      <line x1={x1} y1={y} x2={x2} y2={y} />
+      {ticks.map((t) => (
+        <line key={t} x1={t} y1={y - 6} x2={t} y2={y + 6} />
+      ))}
+      {labels.map((l, i) => (
+        <text
+          key={i}
+          x={(ticks[i] + ticks[i + 1]) / 2}
+          y={labelY}
+          textAnchor="middle"
+          stroke="none"
+          fontSize={bold ? 13 : 10.5}
+        >
+          {l}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+function DimV({ x, ticks, labels, side = "left", bold = false, labelX }) {
+  const rot = side === "left" ? -90 : 90;
+  return (
+    <g>
+      <line x1={x} y1={ticks[0]} x2={x} y2={ticks[ticks.length - 1]} />
+      {ticks.map((t) => (
+        <line key={t} x1={x - 6} y1={t} x2={x + 6} y2={t} />
+      ))}
+      {labels.map((l, i) => {
+        const cy = (ticks[i] + ticks[i + 1]) / 2;
+        return (
+          <text
+            key={i}
+            x={labelX}
+            y={cy}
+            textAnchor="middle"
+            stroke="none"
+            fontSize={bold ? 13 : 10.5}
+            transform={`rotate(${rot} ${labelX} ${cy})`}
+          >
+            {l}
           </text>
+        );
+      })}
+    </g>
+  );
+}
 
-          {/* Right dims (12000) */}
-          <line x1="502" y1="42" x2="502" y2="578" />
-          <line x1="496" y1="42" x2="508" y2="42" />
-          <line x1="496" y1="578" x2="508" y2="578" />
-          <text x="518" y="310" textAnchor="middle" fontWeight="700" transform="rotate(90 518 310)">
-            12000
-          </text>
+function FloorPlanType36() {
+  const segX = [94, 225, 270, 358, 402, 446];
+  const segXLabels = ["2.975", "1.025", "2.000", "1.00", "1.025"];
+  const segY = [50, 94, 176, 242, 325, 391, 578];
+  const segYLabels = ["1.00", "1.875", "1.500", "1.875", "1.500", "4.00"];
 
-          {/* Bottom dims */}
-          <line x1="60" y1="598" x2="480" y2="598" />
-          <line x1="60" y1="592" x2="60" y2="604" />
-          <line x1="230" y1="592" x2="230" y2="604" />
-          <line x1="480" y1="592" x2="480" y2="604" />
-          <text x="145" y="614" textAnchor="middle">3075</text>
-          <text x="355" y="614" textAnchor="middle">4525</text>
-        </g>
-
-        {/* Outer Lot Boundary */}
-        <rect x="60" y="42" width="420" height="536" fill="#f8fafc" stroke="#18181b" strokeWidth="2.5" />
-
-        {/* TOP-LEFT: Area Belakang terbuka (di belakang Kamar Tidur 2) */}
-        <rect x="60" y="42" width="226" height="70" fill="url(#lawn-grad-36)" stroke="#18181b" strokeWidth="1.5" />
-        <circle cx="92" cy="74" r="18" fill="#365314" opacity="0.75" />
-        <circle cx="126" cy="70" r="13" fill="#84cc16" opacity="0.65" />
-        <text x="200" y="81" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="800">
-          AREA BELAKANG
-        </text>
-
-        {/* TOP-RIGHT: K. MANDI menonjol ke atas di pojok kanan atas sesuai PDF Hal 2 */}
-        <rect x="286" y="42" width="110" height="70" fill="#f1f5f9" stroke="#18181b" strokeWidth="2.8" />
-        <rect x="302" y="54" width="18" height="24" rx="3" fill="#ffffff" stroke="#52525b" strokeWidth="1.2" />
-        <ellipse cx="311" cy="72" rx="6.5" ry="8" fill="#ffffff" stroke="#52525b" strokeWidth="1.2" />
-        <rect x="356" y="50" width="30" height="22" rx="2" fill="#e2e8f0" stroke="#52525b" strokeWidth="1" />
-        <text x="342" y="98" textAnchor="middle" fill="#18181b" fontSize="10" fontWeight="800">
-          K. MANDI
-        </text>
-
-        {/* Sisi pojok kanan paling atas (service/jemur) */}
-        <rect x="396" y="42" width="84" height="70" fill="url(#lawn-grad-36)" stroke="#18181b" strokeWidth="1.5" />
-        <circle cx="445" cy="74" r="18" fill="#365314" opacity="0.7" />
-
-        {/* KAMAR TIDUR 2 (Kiri Atas) */}
-        <rect x="60" y="112" width="170" height="132" fill="url(#wood-36)" stroke="#18181b" strokeWidth="2.8" />
-        <rect x="70" y="138" width="90" height="72" rx="3" fill="#e7d3b5" stroke="#451a03" strokeWidth="1.2" />
-        <rect x="73" y="143" width="15" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-        <rect x="73" y="177" width="15" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-        <rect x="96" y="141" width="60" height="66" fill="#d6b48a" stroke="#78350f" strokeWidth="0.9" />
-        <path d="M 230 220 L 204 220 A 26 26 0 0 1 230 194" fill="none" stroke="#fff7ed" strokeWidth="1.2" strokeDasharray="3 2" />
-        <rect x="92" y="218" width="112" height="18" rx="2" fill="#18181b" opacity="0.7" />
-        <text x="148" y="231" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700">
-          KAMAR TIDUR 2
-        </text>
-
-        {/* R. MAKAN & DAPUR (Kanan Tengah Atas - meja makan bundar/kotak 4 kursi + meja dapur) */}
-        <rect x="230" y="112" width="250" height="132" fill="#f8fafc" stroke="#18181b" strokeWidth="2.8" />
-        {/* Back door to Area Belakang */}
-        <path d="M 244 112 L 244 138 A 26 26 0 0 0 270 112" fill="none" stroke="#52525b" strokeWidth="1.2" strokeDasharray="3 2" />
-        <line x1="244" y1="112" x2="244" y2="138" stroke="#18181b" strokeWidth="1.6" />
-        {/* Meja makan + 4 kursi */}
-        <rect x="308" y="156" width="64" height="44" rx="4" fill="#b4692c" stroke="#451a03" strokeWidth="1.2" />
-        <rect x="322" y="144" width="15" height="9" rx="2" fill="#9a5b25" stroke="#451a03" strokeWidth="0.9" />
-        <rect x="345" y="144" width="15" height="9" rx="2" fill="#9a5b25" stroke="#451a03" strokeWidth="0.9" />
-        <rect x="322" y="203" width="15" height="9" rx="2" fill="#9a5b25" stroke="#451a03" strokeWidth="0.9" />
-        <rect x="345" y="203" width="15" height="9" rx="2" fill="#9a5b25" stroke="#451a03" strokeWidth="0.9" />
-        {/* Kitchen Counter kanan */}
-        <rect x="444" y="120" width="30" height="106" fill="#e7e5e4" stroke="#52525b" strokeWidth="1" />
-        <circle cx="459" cy="148" r="5" fill="#27272a" />
-        <circle cx="459" cy="166" r="5" fill="#27272a" />
-        <rect x="449" y="190" width="20" height="24" fill="#d4d4d8" stroke="#52525b" strokeWidth="0.8" />
-        <text x="340" y="232" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-          R. MAKAN & DAPUR
-        </text>
-
-        {/* KAMAR TIDUR 1 (Kiri Bawah) */}
-        <rect x="60" y="244" width="170" height="134" fill="url(#wood-36)" stroke="#18181b" strokeWidth="2.8" />
-        <rect x="70" y="272" width="90" height="72" rx="3" fill="#e7d3b5" stroke="#451a03" strokeWidth="1.2" />
-        <rect x="73" y="277" width="15" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-        <rect x="73" y="311" width="15" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-        <rect x="96" y="275" width="60" height="66" fill="#d6b48a" stroke="#78350f" strokeWidth="0.9" />
-        <path d="M 230 268 L 204 268 A 26 26 0 0 0 230 294" fill="none" stroke="#fff7ed" strokeWidth="1.2" strokeDasharray="3 2" />
-        <rect x="92" y="352" width="112" height="18" rx="2" fill="#18181b" opacity="0.7" />
-        <text x="148" y="365" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700">
-          KAMAR TIDUR 1
-        </text>
-
-        {/* RUANG TAMU (Kanan Tengah Bawah — Plafon 3.5m) */}
-        <rect x="230" y="244" width="250" height="134" fill="#f8fafc" stroke="#18181b" strokeWidth="2.8" />
-        <rect x="308" y="262" width="136" height="84" rx="2" fill="#e2e8f0" />
-        <rect x="400" y="268" width="38" height="68" rx="4" fill="#b4692c" stroke="#451a03" strokeWidth="1" />
-        <rect x="322" y="268" width="76" height="24" rx="4" fill="#b4692c" stroke="#451a03" strokeWidth="1" />
-        <rect x="342" y="304" width="38" height="22" rx="2" fill="#ffffff" stroke="#71717a" strokeWidth="1" />
-        {/* Front Door */}
-        <path d="M 250 378 L 250 348 A 30 30 0 0 1 280 378" fill="none" stroke="#52525b" strokeWidth="1.2" strokeDasharray="3 2" />
-        <line x1="250" y1="378" x2="250" y2="348" stroke="#18181b" strokeWidth="1.8" />
-        <text x="355" y="365" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-          RUANG TAMU (Tinggi 3.5m)
-        </text>
-
-        {/* CARPORT (Kiri Bawah: 4500) */}
-        <rect x="60" y="378" width="170" height="200" fill="#a8a29e" stroke="#18181b" strokeWidth="1.5" />
-        <g transform="translate(96, 405)">
-          <rect x="0" y="0" width="96" height="154" rx="20" fill="#e4e4e7" stroke="#3f3f46" strokeWidth="1.8" />
-          <rect x="11" y="30" width="74" height="84" rx="12" fill="#52525b" />
-          <rect x="16" y="50" width="64" height="46" rx="7" fill="#d4d4d8" />
-          <rect x="12" y="6" width="16" height="6" rx="2" fill="#fef08a" />
-          <rect x="68" y="6" width="16" height="6" rx="2" fill="#fef08a" />
-        </g>
-        <text x="145" y="395" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-          CARPORT (4.5 m)
-        </text>
-
-        {/* TERAS & TAMAN DEPAN (Kanan Bawah: 4500) */}
-        <rect x="230" y="378" width="250" height="200" fill="url(#lawn-grad-36)" stroke="#18181b" strokeWidth="1.5" />
-        <rect x="234" y="378" width="96" height="40" fill="#e7d3b5" stroke="#451a03" strokeWidth="1.5" />
-        <text x="282" y="402" textAnchor="middle" fill="#18181b" fontSize="10" fontWeight="800">
-          TERAS
-        </text>
-        <circle cx="442" cy="415" r="24" fill="#365314" opacity="0.75" />
-        <circle cx="448" cy="468" r="18" fill="#84cc16" opacity="0.7" />
-        <circle cx="436" cy="528" r="26" fill="#365314" opacity="0.75" />
-        <circle cx="372" cy="542" r="22" fill="#84cc16" opacity="0.7" />
-        <text x="348" y="484" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">
-          TAMAN DEPAN
-        </text>
-      </svg>
-    );
-  }
-
-  // Denah Type 45/100 — ukuran besar penuh & bentuk persis Gambar 1 & PDF Halaman 3
   return (
     <svg
       viewBox="0 0 540 640"
       className="h-auto w-full rounded-lg border border-zinc-200 bg-white"
     >
       <defs>
-        <linearGradient id="lawn-grad-45" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#84cc16" />
-          <stop offset="100%" stopColor="#3f6212" />
+        <linearGradient id="lawn-36" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#6fb336" />
+          <stop offset="100%" stopColor="#58982b" />
         </linearGradient>
-        <pattern id="wood-45" width="12" height="24" patternUnits="userSpaceOnUse">
-          <rect width="12" height="24" fill="#9a5b25" />
-          <line x1="0" y1="0" x2="0" y2="24" stroke="#78350f" strokeWidth="0.7" />
+        <pattern
+          id="marble-36"
+          width="44"
+          height="44"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="44" height="44" fill="#f8f8f6" />
+          <path d="M0 44 H44 V0" fill="none" stroke="#e5e5e2" strokeWidth="1" />
+        </pattern>
+        <pattern
+          id="paving-36"
+          width="22"
+          height="22"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="22" height="22" fill="#c4c4c4" />
+          <path
+            d="M0 22 H22 V0"
+            fill="none"
+            stroke="#a3a3a3"
+            strokeWidth="0.8"
+          />
+        </pattern>
+        <pattern
+          id="bath-36"
+          width="14"
+          height="14"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="14" height="14" fill="#b9bfc4" />
+          <path
+            d="M0 14 H14 V0"
+            fill="none"
+            stroke="#9aa1a7"
+            strokeWidth="0.6"
+          />
         </pattern>
       </defs>
       <rect width="540" height="640" fill="#ffffff" />
 
-      {/* Exact Dimensions matching Gambar 1 */}
-      <g stroke="#52525b" strokeWidth="1" fill="#3f3f46" fontSize="10" fontFamily="monospace">
-        {/* Top: 8.00 */}
-        <line x1="60" y1="26" x2="480" y2="26" />
-        <line x1="60" y1="20" x2="60" y2="32" />
-        <line x1="480" y1="20" x2="480" y2="32" />
-        <text x="270" y="19" textAnchor="middle" fontWeight="700">8.00</text>
-
-        {/* Left: 3.80 | 4.20 | 5.00 */}
-        <line x1="38" y1="42" x2="38" y2="590" />
-        <line x1="32" y1="42" x2="44" y2="42" />
-        <line x1="32" y1="202" x2="44" y2="202" />
-        <line x1="32" y1="378" x2="44" y2="378" />
-        <line x1="32" y1="590" x2="44" y2="590" />
-        <text x="27" y="122" textAnchor="middle" transform="rotate(-90 27 122)">3.80</text>
-        <text x="27" y="290" textAnchor="middle" transform="rotate(-90 27 290)">4.20</text>
-        <text x="27" y="484" textAnchor="middle" transform="rotate(-90 27 484)">5.00</text>
-        <text x="14" y="396" textAnchor="middle" fontWeight="700" transform="rotate(-90 14 396)">
-          9.20
-        </text>
-
-        {/* Right: 3.80 | 1.70 | 1.10 | 3.50 | 0.44 | 2.07 */}
-        <line x1="502" y1="42" x2="502" y2="590" />
-        <line x1="496" y1="42" x2="508" y2="42" />
-        <line x1="496" y1="202" x2="508" y2="202" />
-        <line x1="496" y1="274" x2="508" y2="274" />
-        <line x1="496" y1="320" x2="508" y2="320" />
-        <line x1="496" y1="468" x2="508" y2="468" />
-        <line x1="496" y1="486" x2="508" y2="486" />
-        <line x1="496" y1="590" x2="508" y2="590" />
-        <text x="514" y="122" textAnchor="middle" transform="rotate(90 514 122)">3.80</text>
-        <text x="514" y="238" textAnchor="middle" transform="rotate(90 514 238)">1.70</text>
-        <text x="514" y="297" textAnchor="middle" transform="rotate(90 514 297)">1.10</text>
-        <text x="514" y="394" textAnchor="middle" transform="rotate(90 514 394)">3.50</text>
-        <text x="514" y="538" textAnchor="middle" transform="rotate(90 514 538)">2.07</text>
-        <text x="528" y="396" textAnchor="middle" fontWeight="700" transform="rotate(90 528 396)">
-          9.20
-        </text>
-
-        {/* Bottom: 2.68 | 5.32 */}
-        <line x1="60" y1="610" x2="480" y2="610" />
-        <line x1="60" y1="604" x2="60" y2="616" />
-        <line x1="200" y1="604" x2="200" y2="616" />
-        <line x1="480" y1="604" x2="480" y2="616" />
-        <text x="130" y="626" textAnchor="middle">2.68</text>
-        <text x="340" y="626" textAnchor="middle">5.32</text>
+      {/* ============ DIMENSI ============ */}
+      <g
+        stroke="#18181b"
+        strokeWidth="1"
+        fill="#18181b"
+        fontFamily="monospace"
+        fontWeight="700"
+      >
+        {/* atas */}
+        <DimH y={20} ticks={[94, 446]} labels={["8.00"]} bold labelY={14} />
+        <DimH y={44} ticks={segX} labels={segXLabels} labelY={37} />
+        {/* bawah */}
+        <DimH y={598} ticks={segX} labels={segXLabels} labelY={591} />
+        <DimH y={620} ticks={[94, 446]} labels={["8.00"]} bold labelY={634} />
+        {/* kiri */}
+        <DimV x={66} ticks={segY} labels={segYLabels} labelX={57} />
+        <DimV x={22} ticks={[50, 578]} labels={["12.00"]} bold labelX={12} />
+        {/* kanan */}
+        <DimV
+          x={474}
+          ticks={segY}
+          labels={segYLabels}
+          side="right"
+          labelX={483}
+        />
+        <DimV
+          x={518}
+          ticks={[50, 578]}
+          labels={["12.00"]}
+          bold
+          side="right"
+          labelX={530}
+        />
       </g>
 
-      {/* Outer Lot Boundary */}
-      <rect x="60" y="42" width="420" height="548" fill="#ffffff" stroke="#18181b" strokeWidth="2.5" />
+      {/* ============ KAVLING + TAMAN ============ */}
+      <rect
+        x="94"
+        y="50"
+        width="352"
+        height="528"
+        fill="url(#lawn-36)"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      {/* pagar tepi abu */}
+      <rect
+        x="94"
+        y="50"
+        width="352"
+        height="528"
+        fill="none"
+        stroke="#9ca3a8"
+        strokeWidth="6"
+        opacity="0.6"
+      />
 
-      {/* TOP: Sisa Tanah Dibelakang (8.00 x 3.80 m) */}
-      <rect x="60" y="42" width="420" height="160" fill="url(#lawn-grad-45)" stroke="#18181b" strokeWidth="1.5" />
-      <circle cx="92" cy="78" r="30" fill="#365314" opacity="0.8" />
-      <circle cx="442" cy="76" r="32" fill="#365314" opacity="0.8" />
-      <circle cx="450" cy="158" r="24" fill="#3f6212" opacity="0.75" />
-      {/* Curved stepping stones on right */}
-      <g fill="#d6b48a" stroke="#78350f" strokeWidth="1">
-        <rect x="295" y="106" width="22" height="11" rx="3" transform="rotate(18 306 111)" />
-        <rect x="324" y="118" width="22" height="11" rx="3" transform="rotate(24 335 123)" />
-        <rect x="352" y="132" width="22" height="11" rx="3" transform="rotate(30 363 137)" />
-        <rect x="378" y="148" width="22" height="11" rx="3" transform="rotate(36 389 153)" />
+      {/* pohon */}
+      <Tree cx={132} cy={98} r={32} />
+      <Tree cx={372} cy={92} r={18} />
+      <Tree cx={410} cy={92} r={28} />
+      <Tree cx={420} cy={140} r={24} />
+      <Tree cx={425} cy={442} r={20} />
+      <Tree cx={430} cy={478} r={17} />
+      <Tree cx={425} cy={512} r={18} />
+      <Tree cx={418} cy={548} r={26} />
+      <Tree cx={252} cy={548} r={26} />
+      <Tree cx={305} cy={555} r={16} />
+      <Tree cx={345} cy={548} r={22} />
+      <Tree cx={385} cy={558} r={16} />
+
+      <text
+        x="190"
+        y="108"
+        textAnchor="middle"
+        fill="#14290a"
+        fontSize="12"
+        fontWeight="800"
+      >
+        Taman
+      </text>
+      <text
+        x="190"
+        y="123"
+        textAnchor="middle"
+        fill="#14290a"
+        fontSize="12"
+        fontWeight="800"
+      >
+        Belakang
+      </text>
+      <text
+        x="330"
+        y="500"
+        textAnchor="middle"
+        fill="#14290a"
+        fontSize="12"
+        fontWeight="800"
+      >
+        Taman Depan
+      </text>
+
+      {/* ============ CARPORT ============ */}
+      <rect x="98" y="393" width="124" height="181" fill="url(#paving-36)" />
+      <rect
+        x="94"
+        y="393"
+        width="132"
+        height="185"
+        fill="none"
+        stroke="#18181b"
+        strokeWidth="2"
+      />
+      <g transform="translate(120, 400)">
+        <rect
+          x="0"
+          y="0"
+          width="76"
+          height="168"
+          rx="26"
+          fill="#e4e4e7"
+          stroke="#3f3f46"
+          strokeWidth="1.6"
+        />
+        <rect x="8" y="36" width="60" height="86" rx="14" fill="#52525b" />
+        <rect x="12" y="56" width="52" height="50" rx="8" fill="#d4d4d8" />
+        <rect x="9" y="7" width="16" height="6" rx="2" fill="#fef08a" />
+        <rect x="51" y="7" width="16" height="6" rx="2" fill="#fef08a" />
       </g>
-      {/* Patio deck + 3 lounge chairs along back wall */}
-      <rect x="130" y="170" width="154" height="32" fill="#d6b48a" stroke="#78350f" strokeWidth="1.2" />
-      <rect x="144" y="175" width="26" height="22" rx="2" fill="#a87c4f" stroke="#451a03" strokeWidth="0.9" />
-      <rect x="178" y="175" width="24" height="22" rx="2" fill="#a87c4f" stroke="#451a03" strokeWidth="0.9" />
-      <rect x="210" y="175" width="26" height="22" rx="2" fill="#a87c4f" stroke="#451a03" strokeWidth="0.9" />
-      <text x="206" y="92" textAnchor="middle" fill="#18181b" fontSize="13" fontWeight="800">
-        Sisa Tanah
-      </text>
-      <text x="206" y="110" textAnchor="middle" fill="#18181b" fontSize="13" fontWeight="800">
-        Dibelakang
-      </text>
-
-      {/* LEFT: KAMAR 2 (4.20 m) */}
-      <rect x="60" y="202" width="140" height="176" fill="url(#wood-45)" stroke="#18181b" strokeWidth="2.8" />
-      <rect x="68" y="207" width="76" height="18" fill="#78350f" stroke="#451a03" strokeWidth="0.9" />
-      <rect x="70" y="248" width="90" height="78" rx="3" fill="#e7d3b5" stroke="#451a03" strokeWidth="1.2" />
-      <rect x="73" y="255" width="16" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-      <rect x="73" y="291" width="16" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-      <rect x="97" y="252" width="60" height="70" fill="#d6b48a" stroke="#78350f" strokeWidth="0.9" />
-      <path d="M 200 354 L 176 354 A 24 24 0 0 1 200 330" fill="none" stroke="#fff7ed" strokeWidth="1.2" strokeDasharray="3 2" />
-      <rect x="94" y="279" width="74" height="18" rx="2" fill="#18181b" opacity="0.7" />
-      <text x="131" y="292" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="700">
-        Kamar 2
-      </text>
-
-      {/* CENTER: R. KELUARGA & R. TAMU (White Marble Floor) */}
-      <rect x="200" y="202" width="136" height="248" fill="#f8fafc" stroke="#18181b" strokeWidth="2.8" />
-      {/* Back Door */}
-      <path d="M 218 202 L 218 228 A 26 26 0 0 0 244 202" fill="none" stroke="#52525b" strokeWidth="1.2" strokeDasharray="3 2" />
-      <line x1="218" y1="202" x2="218" y2="228" stroke="#18181b" strokeWidth="1.6" />
-      {/* R. Keluarga */}
-      <rect x="205" y="242" width="12" height="72" fill="#78350f" />
-      <rect x="232" y="252" width="24" height="52" rx="2" fill="#ffffff" stroke="#71717a" strokeWidth="1" />
-      <rect x="272" y="242" width="32" height="72" rx="4" fill="#a87c4f" stroke="#451a03" strokeWidth="1" />
-      <text x="270" y="282" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-        R. Keluarga
-      </text>
-
-      {/* R. Tamu */}
-      <rect x="224" y="352" width="26" height="54" rx="3" fill="#b4692c" stroke="#451a03" strokeWidth="1" />
-      <rect x="274" y="346" width="32" height="68" rx="4" fill="#a87c4f" stroke="#451a03" strokeWidth="1" />
-      <text x="264" y="384" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-        R. Tamu
-      </text>
-      {/* Front Door */}
-      <path d="M 212 450 L 212 422 A 28 28 0 0 1 240 450" fill="none" stroke="#52525b" strokeWidth="1.2" strokeDasharray="3 2" />
-      <line x1="212" y1="450" x2="212" y2="422" stroke="#18181b" strokeWidth="1.8" />
-
-      {/* RIGHT TOP: DAPUR (1.70 m — terbuka ke R. Keluarga pada 1.29m) */}
-      <rect x="336" y="202" width="144" height="72" fill="#f8fafc" stroke="#18181b" strokeWidth="2.8" />
-      {/* Open passage line on left between R. Keluarga & Dapur */}
-      <line x1="336" y1="204" x2="336" y2="262" stroke="#f8fafc" strokeWidth="4" />
-      <path d="M 352 206 H 476 V 268 H 456 V 224 H 352 Z" fill="#e7d3b5" stroke="#78350f" strokeWidth="1" />
-      <circle cx="466" cy="240" r="4" fill="#27272a" />
-      <circle cx="466" cy="252" r="4" fill="#27272a" />
-      <rect x="392" y="210" width="28" height="12" fill="#d4d4d8" stroke="#52525b" strokeWidth="0.8" />
-      <text x="410" y="245" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-        Dapur
-      </text>
-
-      {/* RIGHT MIDDLE: WC (1.10 m) */}
-      <rect x="380" y="274" width="100" height="46" fill="#f1f5f9" stroke="#18181b" strokeWidth="2.8" />
-      <rect x="448" y="283" width="24" height="26" rx="3" fill="#ffffff" stroke="#52525b" strokeWidth="1" />
-      <ellipse cx="458" cy="296" rx="6.5" ry="8" fill="#ffffff" stroke="#52525b" strokeWidth="1" />
-      <path d="M 380 310 L 398 310 A 18 18 0 0 0 380 292" fill="none" stroke="#52525b" strokeWidth="1" strokeDasharray="2 2" />
-      <text x="424" y="301" textAnchor="middle" fill="#18181b" fontSize="10.5" fontWeight="800">
-        Wc
-      </text>
-
-      {/* RIGHT LOWER: KAMAR 1 (3.50 m — menonjol hingga y=468 sesuai 0.44m overhang) */}
-      <rect x="336" y="320" width="144" height="148" fill="url(#wood-45)" stroke="#18181b" strokeWidth="2.8" />
-      <rect x="380" y="325" width="84" height="16" fill="#78350f" stroke="#451a03" strokeWidth="0.9" />
-      <rect x="382" y="365" width="92" height="78" rx="3" fill="#e7d3b5" stroke="#451a03" strokeWidth="1.2" />
-      <rect x="456" y="372" width="16" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-      <rect x="456" y="408" width="16" height="28" rx="2" fill="#fff7ed" stroke="#78350f" strokeWidth="0.9" />
-      <rect x="384" y="369" width="70" height="70" fill="#d6b48a" stroke="#78350f" strokeWidth="0.9" />
-      <path d="M 336 348 L 360 348 A 24 24 0 0 1 336 372" fill="none" stroke="#fff7ed" strokeWidth="1.2" strokeDasharray="3 2" />
-      <rect x="394" y="395" width="70" height="18" rx="2" fill="#18181b" opacity="0.7" />
-      <text x="429" y="408" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="700">
-        Kamar 1
-      </text>
-
-      {/* BOTTOM LEFT: CARPORT (5.00 m — memanjang dari 378 ke 590) */}
-      <rect x="60" y="378" width="140" height="212" fill="#78716c" stroke="#18181b" strokeWidth="1.5" />
-      <g transform="translate(86, 412)">
-        <rect x="0" y="0" width="88" height="158" rx="20" fill="#e4e4e7" stroke="#3f3f46" strokeWidth="1.8" />
-        <rect x="10" y="30" width="68" height="86" rx="12" fill="#52525b" />
-        <rect x="14" y="50" width="60" height="48" rx="7" fill="#d4d4d8" />
-        <rect x="11" y="6" width="15" height="6" rx="2" fill="#fef08a" />
-        <rect x="62" y="6" width="15" height="6" rx="2" fill="#fef08a" />
-      </g>
-      <text x="130" y="494" textAnchor="middle" fill="#18181b" fontSize="11" fontWeight="800">
+      <text
+        x="158"
+        y="486"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
         Carport
       </text>
+      <text
+        x="158"
+        y="500"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9.5"
+        fontWeight="600"
+      >
+        2.75 x 5.00
+      </text>
 
-      {/* BOTTOM CENTER & RIGHT: TAMAN DEPAN + TERAS MENONJOL + STEPPING STONES */}
-      <rect x="200" y="468" width="280" height="122" fill="url(#lawn-grad-45)" stroke="#18181b" strokeWidth="1.5" />
-      {/* Strip 0.44m overhang depan Kamar 1 */}
-      <rect x="336" y="468" width="144" height="18" fill="#a8a29e" opacity="0.6" />
-      {/* Teras Platform menonjol di bawah R. Tamu */}
-      <rect x="200" y="450" width="136" height="52" fill="#e7d3b5" stroke="#451a03" strokeWidth="1.6" />
-      <text x="268" y="480" textAnchor="middle" fill="#18181b" fontSize="11.5" fontWeight="800">
+      {/* ============ LANTAI ============ */}
+      {/* Kamar 1 & 2 */}
+      <rect x="100" y="151" width="126" height="242" fill="#f4f1ea" />
+      {/* Ruang tengah */}
+      <rect x="226" y="151" width="132" height="242" fill="url(#marble-36)" />
+      {/* jalur masuk belakang (paving terang) */}
+      <rect
+        x="226"
+        y="120"
+        width="44"
+        height="31"
+        fill="#e9e6df"
+        stroke="#c9c5ba"
+        strokeWidth="1"
+      />
+      {/* Teras */}
+      <rect
+        x="226"
+        y="393"
+        width="136"
+        height="33"
+        fill="#f1efe8"
+        stroke="#c9c5ba"
+        strokeWidth="1"
+      />
+      <rect x="230" y="426" width="40" height="9" fill="#cfcbc0" />
+      <text
+        x="298"
+        y="412"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
         Teras
       </text>
-      {/* Stepping stones persis Gambar 1: 2 vertikal + 5 horizontal ke kanan */}
-      <g fill="#d6b48a" stroke="#78350f" strokeWidth="0.9">
-        <rect x="232" y="508" width="28" height="16" rx="2" />
-        <rect x="232" y="534" width="28" height="18" rx="2" />
-        <rect x="272" y="534" width="18" height="26" rx="2" />
-        <rect x="298" y="534" width="18" height="26" rx="2" />
-        <rect x="324" y="534" width="18" height="26" rx="2" />
-        <rect x="350" y="534" width="18" height="26" rx="2" />
+      <text
+        x="298"
+        y="424"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9"
+        fontWeight="600"
+        dy="-1"
+      >
+        1.00 x 4.00
+      </text>
+
+      {/* K. Mandi */}
+      <rect x="270" y="90" width="88" height="61" fill="url(#bath-36)" />
+      <rect
+        x="320"
+        y="106"
+        width="30"
+        height="26"
+        rx="3"
+        fill="#ffffff"
+        stroke="#6b7280"
+        strokeWidth="1"
+      />
+      <ellipse
+        cx="338"
+        cy="126"
+        rx="9"
+        ry="11"
+        fill="#ffffff"
+        stroke="#6b7280"
+        strokeWidth="1"
+      />
+      <text
+        x="310"
+        y="108"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        K. Mandi
+      </text>
+      <text
+        x="310"
+        y="121"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9.5"
+        fontWeight="600"
+      >
+        1.50 x 1.00
+      </text>
+
+      {/* Dapur */}
+      <rect
+        x="272"
+        y="156"
+        width="84"
+        height="20"
+        fill="#e5e7eb"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <rect
+        x="274"
+        y="158"
+        width="24"
+        height="16"
+        fill="#8b5e34"
+        stroke="#27272a"
+        strokeWidth="0.8"
+      />
+      <circle cx="281" cy="163" r="3" fill="#27272a" />
+      <circle cx="291" cy="163" r="3" fill="#27272a" />
+      <circle cx="281" cy="170" r="3" fill="#27272a" />
+      <circle cx="291" cy="170" r="3" fill="#27272a" />
+      <rect
+        x="318"
+        y="159"
+        width="28"
+        height="14"
+        rx="2"
+        fill="#ffffff"
+        stroke="#52525b"
+        strokeWidth="0.9"
+      />
+      <text
+        x="314"
+        y="200"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        Dapur
+      </text>
+      <text
+        x="314"
+        y="213"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9.5"
+        fontWeight="600"
+      >
+        1.50 x 1.00
+      </text>
+
+      {/* R. Makan (meja bundar + 4 kursi) */}
+      <g>
+        {[
+          [-22, -22],
+          [22, -22],
+          [-22, 22],
+          [22, 22],
+        ].map(([dx, dy], i) => (
+          <rect
+            key={i}
+            x={318 + dx - 8}
+            y={248 + dy - 8}
+            width="16"
+            height="16"
+            rx="3"
+            fill="#c18a4a"
+            stroke="#78350f"
+            strokeWidth="0.9"
+            transform={`rotate(${i % 3 === 0 ? 45 : -45} ${318 + dx} ${248 + dy})`}
+          />
+        ))}
+        <circle
+          cx="318"
+          cy="248"
+          r="27"
+          fill="#d9a35f"
+          stroke="#78350f"
+          strokeWidth="1.2"
+        />
+        <text
+          x="318"
+          y="252"
+          textAnchor="middle"
+          fill="#18181b"
+          fontSize="11"
+          fontWeight="800"
+        >
+          R. Makan
+        </text>
       </g>
-      <circle cx="436" cy="534" r="24" fill="#365314" opacity="0.75" />
-      <circle cx="394" cy="508" r="18" fill="#3f6212" opacity="0.7" />
+
+      {/* Ruang Keluarga */}
+      <text
+        x="296"
+        y="326"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        Ruang Keluarga
+      </text>
+      <text
+        x="296"
+        y="339"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9.5"
+        fontWeight="600"
+      >
+        3.00 x 4.00
+      </text>
+      <rect
+        x="276"
+        y="350"
+        width="34"
+        height="34"
+        fill="#d9a35f"
+        stroke="#78350f"
+        strokeWidth="1"
+      />
+      <circle cx="293" cy="367" r="7" fill="#3f7a22" />
+      <rect
+        x="328"
+        y="342"
+        width="30"
+        height="46"
+        rx="5"
+        fill="#d4d4d8"
+        stroke="#71717a"
+        strokeWidth="1"
+      />
+      <rect x="332" y="346" width="12" height="38" rx="4" fill="#e4e4e7" />
+
+      {/* Kamar tidur 1 */}
+      <rect
+        x="100"
+        y="156"
+        width="24"
+        height="46"
+        fill="#e8c88f"
+        stroke="#a87c4f"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="100"
+        y="238"
+        width="24"
+        height="26"
+        fill="#e8c88f"
+        stroke="#a87c4f"
+        strokeWidth="0.8"
+      />
+      <Bed x={104} y={184} />
+      <text
+        x="185"
+        y="212"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="10.5"
+        fontWeight="800"
+      >
+        Kamar Tidur
+      </text>
+      <text
+        x="185"
+        y="225"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9.5"
+        fontWeight="600"
+      >
+        3.00 x 3.00
+      </text>
+
+      {/* Kamar tidur 2 */}
+      <rect
+        x="100"
+        y="274"
+        width="24"
+        height="26"
+        fill="#e8c88f"
+        stroke="#a87c4f"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="100"
+        y="360"
+        width="24"
+        height="28"
+        fill="#e8c88f"
+        stroke="#a87c4f"
+        strokeWidth="0.8"
+      />
+      <Bed x={104} y={300} />
+      <text
+        x="185"
+        y="328"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="10.5"
+        fontWeight="800"
+      >
+        Kamar Tidur
+      </text>
+      <text
+        x="185"
+        y="341"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="9.5"
+        fontWeight="600"
+      >
+        3.00 x 3.00
+      </text>
+
+      {/* ============ DINDING ============ */}
+      <g stroke="#18181b" strokeWidth="6" strokeLinecap="square" fill="none">
+        {/* dinding luar kamar (kiri) */}
+        <line x1="97" y1="151" x2="97" y2="393" />
+        {/* atas kamar 1 */}
+        <line x1="97" y1="151" x2="226" y2="151" />
+        {/* pembatas kamar 1 / 2 */}
+        <line x1="97" y1="272" x2="226" y2="272" />
+        {/* bawah kamar 2 (jendela di tengah) */}
+        <line x1="97" y1="393" x2="150" y2="393" />
+        <line x1="190" y1="393" x2="226" y2="393" />
+        {/* dinding kanan kamar (dengan bukaan pintu) */}
+        <line x1="226" y1="151" x2="226" y2="228" />
+        <line x1="226" y1="262" x2="226" y2="285" />
+        <line x1="226" y1="316" x2="226" y2="345" />
+        <line x1="226" y1="372" x2="226" y2="393" />
+        {/* K. Mandi */}
+        <line x1="270" y1="90" x2="358" y2="90" />
+        <line x1="270" y1="90" x2="270" y2="120" />
+        <line x1="270" y1="138" x2="270" y2="151" />
+        <line x1="270" y1="151" x2="358" y2="151" />
+        {/* dinding kanan rumah */}
+        <line x1="358" y1="90" x2="358" y2="393" />
+        {/* dinding bawah ruang keluarga (bukaan ke teras) */}
+        <line x1="296" y1="393" x2="358" y2="393" />
+      </g>
+
+      {/* pintu: busur ayun */}
+      <g fill="none" stroke="#52525b" strokeWidth="1.1" strokeDasharray="3 2">
+        {/* kamar 1 */}
+        <path d="M 226 262 A 34 34 0 0 1 192 228" />
+        {/* kamar 2 */}
+        <path d="M 226 285 A 31 31 0 0 0 195 316" />
+        {/* pintu K. Mandi */}
+        <path d="M 270 120 A 22 22 0 0 0 248 142" />
+        {/* pintu depan */}
+        <path d="M 226 345 A 27 27 0 0 1 253 372" />
+      </g>
+      <g stroke="#18181b" strokeWidth="1.8">
+        <line x1="192" y1="228" x2="226" y2="228" />
+        <line x1="195" y1="316" x2="226" y2="316" />
+        <line x1="248" y1="142" x2="270" y2="142" />
+        <line x1="226" y1="372" x2="253" y2="372" />
+      </g>
+
+      {/* jendela */}
+      <g fill="#bfeaf0" stroke="#0e7490" strokeWidth="1">
+        <rect x="124" y="148" width="42" height="6" />
+        <rect x="150" y="390" width="40" height="6" />
+        <rect x="260" y="390" width="26" height="6" />
+      </g>
     </svg>
   );
 }
 
+// Denah Type 45 — mengikuti gambar referensi (kavling 10.00 x 13.00 m)
+// Skala: 42 px = 1 m. Kavling: x 60..480, y 42..588
+
+function Palm({ cx, cy, r = 20, dark = false }) {
+  const leaf = dark ? "#2f5d1a" : "#4d9a2a";
+  const leaf2 = dark ? "#3f7a22" : "#6dbb3a";
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => (
+        <ellipse
+          key={a}
+          cx="0"
+          cy={-r * 0.55}
+          rx={r * 0.2}
+          ry={r * 0.62}
+          fill={i % 2 ? leaf2 : leaf}
+          stroke="#1f3d0f"
+          strokeWidth="0.5"
+          transform={`rotate(${a})`}
+        />
+      ))}
+      <circle r={r * 0.14} fill="#1f3d0f" />
+    </g>
+  );
+}
+
+function Bush({ cx, cy, r = 12, light = false }) {
+  return (
+    <g>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill={light ? "#7fc241" : "#3f7a22"}
+        opacity="0.9"
+      />
+      <circle
+        cx={cx - r * 0.3}
+        cy={cy - r * 0.3}
+        r={r * 0.55}
+        fill={light ? "#a3d95f" : "#5aa02f"}
+        opacity="0.9"
+      />
+    </g>
+  );
+}
+
+function FloorPlanType45() {
+  return (
+    <svg
+      viewBox="0 0 540 640"
+      className="h-auto w-full rounded-lg border border-zinc-200 bg-white"
+    >
+      <defs>
+        <radialGradient id="lawn-45" cx="0.5" cy="0.5" r="0.7">
+          <stop offset="0%" stopColor="#86c53f" />
+          <stop offset="100%" stopColor="#4f8a24" />
+        </radialGradient>
+        <pattern
+          id="wood-45"
+          width="12"
+          height="24"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="12" height="24" fill="#9a5b25" />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="24"
+            stroke="#78350f"
+            strokeWidth="0.7"
+          />
+        </pattern>
+        <pattern
+          id="marble-45"
+          width="40"
+          height="40"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="40" height="40" fill="#f8fafc" />
+          <path d="M0 40 H40 V0" fill="none" stroke="#e2e8f0" strokeWidth="1" />
+        </pattern>
+        <pattern
+          id="tile-45"
+          width="26"
+          height="26"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="26" height="26" fill="#efe2c4" />
+          <path d="M0 26 H26 V0" fill="none" stroke="#d6c39a" strokeWidth="1" />
+        </pattern>
+      </defs>
+      <rect width="540" height="640" fill="#ffffff" />
+
+      {/* ============ DIMENSI ============ */}
+      <g
+        stroke="#27272a"
+        strokeWidth="1"
+        fill="#18181b"
+        fontSize="10.5"
+        fontFamily="monospace"
+        fontWeight="700"
+      >
+        {/* Atas 10.00 */}
+        <line x1="60" y1="26" x2="480" y2="26" />
+        <line x1="60" y1="20" x2="60" y2="32" />
+        <line x1="480" y1="20" x2="480" y2="32" />
+        <rect x="248" y="18" width="46" height="16" fill="#fff" stroke="none" />
+        <text x="271" y="30" textAnchor="middle" stroke="none">
+          10.00
+        </text>
+
+        {/* Kiri: 3.00 | 4.20 | 5.00 */}
+        <line x1="40" y1="42" x2="40" y2="588" />
+        {[42, 188, 370, 588].map((y) => (
+          <line key={y} x1="34" y1={y} x2="46" y2={y} />
+        ))}
+        <text
+          x="29"
+          y="115"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(-90 29 115)"
+        >
+          3.00
+        </text>
+        <text
+          x="29"
+          y="279"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(-90 29 279)"
+        >
+          4.20
+        </text>
+        <text
+          x="29"
+          y="479"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(-90 29 479)"
+        >
+          5.00
+        </text>
+
+        {/* Kiri dalam: 9.20 */}
+        <line x1="22" y1="188" x2="22" y2="588" />
+        <line x1="16" y1="188" x2="28" y2="188" />
+        <line x1="16" y1="588" x2="28" y2="588" />
+        <text
+          x="12"
+          y="388"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(-90 12 388)"
+        >
+          9.20
+        </text>
+
+        {/* Kanan: 3.00 | 1.70 | 1.50 | 3.50 | 0.44 | 2.07 */}
+        <line x1="500" y1="42" x2="500" y2="588" />
+        {[42, 188, 261, 327, 479, 508, 588].map((y) => (
+          <line key={y} x1="494" y1={y} x2="506" y2={y} />
+        ))}
+        <text
+          x="513"
+          y="115"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 513 115)"
+        >
+          3.00
+        </text>
+        <text
+          x="513"
+          y="228"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 513 228)"
+        >
+          1.70
+        </text>
+        <text
+          x="513"
+          y="298"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 513 298)"
+        >
+          1.50
+        </text>
+        <text
+          x="513"
+          y="407"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 513 407)"
+        >
+          3.50
+        </text>
+        <text
+          x="513"
+          y="497"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 513 497)"
+          fontSize="9"
+        >
+          0.44
+        </text>
+        <text
+          x="513"
+          y="552"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 513 552)"
+        >
+          2.07
+        </text>
+
+        {/* Kanan luar: 13.00 */}
+        <line x1="524" y1="42" x2="524" y2="588" />
+        <line x1="518" y1="42" x2="530" y2="42" />
+        <line x1="518" y1="588" x2="530" y2="588" />
+        <text
+          x="535"
+          y="315"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(90 535 315)"
+        >
+          13.00
+        </text>
+
+        {/* Kiri luar: 13.00 */}
+        <text
+          x="2"
+          y="315"
+          textAnchor="middle"
+          stroke="none"
+          transform="rotate(-90 2 315)"
+          fontSize="0"
+        />
+
+        {/* Bawah: 2.80 | 5.52 */}
+        <line x1="60" y1="608" x2="480" y2="608" />
+        <line x1="60" y1="602" x2="60" y2="614" />
+        <line x1="204" y1="602" x2="204" y2="614" />
+        <line x1="480" y1="602" x2="480" y2="614" />
+        <text x="132" y="626" textAnchor="middle" stroke="none">
+          2.80
+        </text>
+        <text x="342" y="626" textAnchor="middle" stroke="none">
+          5.52
+        </text>
+      </g>
+
+      {/* ============ KAVLING ============ */}
+      <rect
+        x="60"
+        y="42"
+        width="420"
+        height="546"
+        fill="#ffffff"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+
+      {/* ============ SISA TANAH DIBELAKANG ============ */}
+      <rect x="60" y="42" width="420" height="146" fill="#5c9a2c" />
+      <ellipse cx="270" cy="115" rx="190" ry="52" fill="url(#lawn-45)" />
+      <text
+        x="205"
+        y="104"
+        textAnchor="middle"
+        fill="#14290a"
+        fontSize="16"
+        fontWeight="800"
+        fontFamily="sans-serif"
+      >
+        Sisa Tanah
+      </text>
+      <text
+        x="205"
+        y="124"
+        textAnchor="middle"
+        fill="#14290a"
+        fontSize="16"
+        fontWeight="800"
+        fontFamily="sans-serif"
+      >
+        Dibelakang
+      </text>
+      {/* tanaman tepi */}
+      <Palm cx={92} cy={70} r={30} />
+      <Palm cx={455} cy={70} r={28} />
+      <Palm cx={95} cy={165} r={22} />
+      <Palm cx={458} cy={162} r={24} />
+      <Palm cx={250} cy={58} r={16} />
+      <Palm cx={330} cy={60} r={14} dark />
+      <Bush cx={150} cy={56} r={11} light />
+      <Bush cx={200} cy={52} r={10} />
+      <Bush cx={390} cy={56} r={11} />
+      <Bush cx={420} cy={176} r={10} light />
+      <Bush cx={370} cy={178} r={9} />
+      <Bush cx={72} cy={115} r={10} />
+      <Bush cx={468} cy={115} r={10} light />
+      {/* batu pijakan melengkung */}
+      <g fill="#d9b985" stroke="#78350f" strokeWidth="0.9">
+        <rect
+          x="330"
+          y="124"
+          width="20"
+          height="11"
+          rx="5"
+          transform="rotate(12 340 129)"
+        />
+        <rect
+          x="352"
+          y="104"
+          width="16"
+          height="11"
+          rx="5"
+          transform="rotate(-35 360 110)"
+        />
+        <rect
+          x="376"
+          y="96"
+          width="14"
+          height="11"
+          rx="5"
+          transform="rotate(-50 383 101)"
+        />
+        <rect
+          x="396"
+          y="92"
+          width="14"
+          height="11"
+          rx="5"
+          transform="rotate(-60 403 97)"
+        />
+      </g>
+      {/* area kayu + 3 kursi */}
+      <rect
+        x="132"
+        y="150"
+        width="142"
+        height="38"
+        fill="#e4cfa1"
+        stroke="#b08a50"
+        strokeWidth="1"
+      />
+      {[142, 183, 224].map((x) => (
+        <g key={x}>
+          <rect
+            x={x}
+            y="155"
+            width="28"
+            height="28"
+            rx="3"
+            fill="#f1dcb8"
+            stroke="#78350f"
+            strokeWidth="1"
+          />
+          <rect
+            x={x + 4}
+            y="159"
+            width="20"
+            height="20"
+            rx="2"
+            fill="#e8c999"
+            stroke="#a87c4f"
+            strokeWidth="0.8"
+          />
+        </g>
+      ))}
+
+      {/* ============ KAMAR 2 ============ */}
+      <rect
+        x="60"
+        y="188"
+        width="144"
+        height="182"
+        fill="url(#wood-45)"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      {/* lemari atas */}
+      <rect
+        x="68"
+        y="192"
+        width="84"
+        height="20"
+        fill="#c9a06a"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <line
+        x1="76"
+        y1="202"
+        x2="146"
+        y2="202"
+        stroke="#451a03"
+        strokeWidth="0.8"
+      />
+      {/* nakas */}
+      <rect
+        x="68"
+        y="236"
+        width="24"
+        height="24"
+        fill="#d9954a"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <rect
+        x="68"
+        y="316"
+        width="24"
+        height="24"
+        fill="#d9954a"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      {/* tempat tidur */}
+      <rect
+        x="68"
+        y="262"
+        width="104"
+        height="52"
+        rx="2"
+        fill="#efe0c2"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <rect
+        x="72"
+        y="266"
+        width="22"
+        height="19"
+        rx="3"
+        fill="#f8efdc"
+        stroke="#78350f"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="72"
+        y="290"
+        width="22"
+        height="19"
+        rx="3"
+        fill="#f8efdc"
+        stroke="#78350f"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="132"
+        y="262"
+        width="22"
+        height="52"
+        fill="#a87c4f"
+        opacity="0.85"
+      />
+      <rect
+        x="98"
+        y="278"
+        width="62"
+        height="20"
+        rx="2"
+        fill="#18181b"
+        opacity="0.7"
+      />
+      <text
+        x="129"
+        y="292"
+        textAnchor="middle"
+        fill="#fff"
+        fontSize="11"
+        fontWeight="700"
+      >
+        Kamar 2
+      </text>
+      {/* pintu */}
+      <path
+        d="M 204 350 L 180 350 A 24 24 0 0 1 204 326"
+        fill="none"
+        stroke="#fff7ed"
+        strokeWidth="1.2"
+        strokeDasharray="3 2"
+      />
+
+      {/* ============ R. KELUARGA & R. TAMU (marmer) ============ */}
+      <rect
+        x="204"
+        y="188"
+        width="128"
+        height="268"
+        fill="url(#marble-45)"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      {/* pintu belakang */}
+      <rect x="240" y="186" width="38" height="5" fill="#ffffff" />
+      <line
+        x1="240"
+        y1="188"
+        x2="240"
+        y2="214"
+        stroke="#18181b"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M 240 214 A 26 26 0 0 0 266 188"
+        fill="none"
+        stroke="#52525b"
+        strokeWidth="1.2"
+        strokeDasharray="3 2"
+      />
+      {/* TV console */}
+      <rect
+        x="208"
+        y="226"
+        width="12"
+        height="104"
+        fill="#a35a1f"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <line
+        x1="214"
+        y1="270"
+        x2="226"
+        y2="282"
+        stroke="#27272a"
+        strokeWidth="1.5"
+      />
+      {/* meja + sofa keluarga */}
+      <rect
+        x="238"
+        y="246"
+        width="30"
+        height="48"
+        rx="2"
+        fill="#ffffff"
+        stroke="#a1a1aa"
+        strokeWidth="1"
+      />
+      <rect
+        x="284"
+        y="226"
+        width="34"
+        height="84"
+        rx="8"
+        fill="#d9bd92"
+        stroke="#78350f"
+        strokeWidth="1"
+      />
+      <rect x="288" y="232" width="14" height="72" rx="5" fill="#e8d3ae" />
+      <text
+        x="262"
+        y="276"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        R. Keluarga
+      </text>
+      {/* R. Tamu */}
+      <rect
+        x="248"
+        y="372"
+        width="26"
+        height="42"
+        rx="2"
+        fill="#d9731f"
+        stroke="#7c2d12"
+        strokeWidth="1"
+      />
+      <rect
+        x="292"
+        y="350"
+        width="34"
+        height="76"
+        rx="8"
+        fill="#c9c2b8"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <rect x="296" y="356" width="14" height="64" rx="5" fill="#dcd6cc" />
+      <text
+        x="262"
+        y="440"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        R. Tamu
+      </text>
+      {/* pintu depan */}
+      <line
+        x1="206"
+        y1="456"
+        x2="206"
+        y2="418"
+        stroke="#18181b"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M 206 418 A 38 38 0 0 1 244 456"
+        fill="none"
+        stroke="#52525b"
+        strokeWidth="1.2"
+        strokeDasharray="3 2"
+      />
+
+      {/* ============ DAPUR ============ */}
+      <rect
+        x="332"
+        y="188"
+        width="148"
+        height="73"
+        fill="#ffffff"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      {/* bukaan ke R. Keluarga */}
+      <rect x="329" y="214" width="6" height="44" fill="#ffffff" />
+      {/* jendela */}
+      <rect
+        x="338"
+        y="185"
+        width="52"
+        height="6"
+        fill="#bfeaf0"
+        stroke="#0e7490"
+        strokeWidth="1"
+      />
+      {/* kitchen set L */}
+      <path
+        d="M 340 192 H 476 V 258 H 456 V 212 H 340 Z"
+        fill="#f4f4f5"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <rect
+        x="404"
+        y="194"
+        width="30"
+        height="16"
+        rx="2"
+        fill="#d4d4d8"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <rect
+        x="440"
+        y="214"
+        width="34"
+        height="34"
+        fill="#e4e4e7"
+        stroke="#52525b"
+        strokeWidth="0.8"
+      />
+      <circle cx="449" cy="223" r="4" fill="#27272a" />
+      <circle cx="465" cy="223" r="4" fill="#27272a" />
+      <circle cx="449" cy="239" r="4" fill="#27272a" />
+      <circle cx="465" cy="239" r="4" fill="#27272a" />
+      <text
+        x="398"
+        y="236"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        Dapur
+      </text>
+
+      {/* ============ WC ============ */}
+      <rect
+        x="396"
+        y="261"
+        width="84"
+        height="66"
+        fill="#f1f5f9"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      <rect
+        x="452"
+        y="268"
+        width="24"
+        height="30"
+        rx="3"
+        fill="#ffffff"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <ellipse
+        cx="462"
+        cy="283"
+        rx="7"
+        ry="9"
+        fill="#ffffff"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <circle
+        cx="466"
+        cy="312"
+        r="8"
+        fill="#ffffff"
+        stroke="#52525b"
+        strokeWidth="1"
+      />
+      <path
+        d="M 396 322 L 424 322 A 28 28 0 0 0 396 294"
+        fill="none"
+        stroke="#52525b"
+        strokeWidth="1"
+        strokeDasharray="2 2"
+      />
+      <text
+        x="428"
+        y="296"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="11"
+        fontWeight="800"
+      >
+        WC
+      </text>
+      {/* dimensi 1.25 */}
+      <g
+        stroke="#27272a"
+        strokeWidth="1"
+        fill="#18181b"
+        fontSize="10"
+        fontFamily="monospace"
+        fontWeight="700"
+      >
+        <line x1="334" y1="316" x2="394" y2="316" />
+        <line x1="334" y1="311" x2="334" y2="321" />
+        <line x1="394" y1="311" x2="394" y2="321" />
+        <rect
+          x="346"
+          y="308"
+          width="38"
+          height="14"
+          fill="#fff"
+          stroke="none"
+        />
+        <text x="365" y="319" textAnchor="middle" stroke="none">
+          1.25
+        </text>
+      </g>
+
+      {/* ============ KAMAR 1 ============ */}
+      <rect
+        x="332"
+        y="330"
+        width="148"
+        height="149"
+        fill="url(#wood-45)"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      <rect
+        x="396"
+        y="334"
+        width="76"
+        height="20"
+        fill="#c9a06a"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <line
+        x1="402"
+        y1="344"
+        x2="466"
+        y2="344"
+        stroke="#451a03"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="450"
+        y="364"
+        width="22"
+        height="22"
+        fill="#d9954a"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <rect
+        x="450"
+        y="424"
+        width="22"
+        height="22"
+        fill="#d9954a"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <rect
+        x="360"
+        y="370"
+        width="104"
+        height="70"
+        rx="2"
+        fill="#efe0c2"
+        stroke="#451a03"
+        strokeWidth="1"
+      />
+      <rect
+        x="436"
+        y="374"
+        width="22"
+        height="26"
+        rx="3"
+        fill="#f8efdc"
+        stroke="#78350f"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="436"
+        y="408"
+        width="22"
+        height="26"
+        rx="3"
+        fill="#f8efdc"
+        stroke="#78350f"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="364"
+        y="374"
+        width="22"
+        height="62"
+        fill="#a87c4f"
+        opacity="0.85"
+      />
+      <rect
+        x="372"
+        y="396"
+        width="74"
+        height="20"
+        rx="2"
+        fill="#18181b"
+        opacity="0.7"
+      />
+      <text
+        x="409"
+        y="410"
+        textAnchor="middle"
+        fill="#fff"
+        fontSize="11"
+        fontWeight="700"
+      >
+        Kamar 1
+      </text>
+      {/* pintu kamar 1 */}
+      <path
+        d="M 332 334 L 366 334 A 34 34 0 0 1 332 368"
+        fill="none"
+        stroke="#fff7ed"
+        strokeWidth="1.2"
+        strokeDasharray="3 2"
+      />
+      {/* jendela bawah */}
+      <rect
+        x="385"
+        y="476"
+        width="46"
+        height="6"
+        fill="#bfeaf0"
+        stroke="#0e7490"
+        strokeWidth="1"
+      />
+
+      {/* ============ CARPORT ============ */}
+      <rect
+        x="60"
+        y="370"
+        width="144"
+        height="218"
+        fill="#a8a29e"
+        stroke="#18181b"
+        strokeWidth="3"
+      />
+      <rect
+        x="147"
+        y="367"
+        width="46"
+        height="6"
+        fill="#bfeaf0"
+        stroke="#0e7490"
+        strokeWidth="1"
+      />
+      <g transform="translate(84, 392)">
+        <rect
+          x="0"
+          y="0"
+          width="98"
+          height="188"
+          rx="30"
+          fill="#e4e4e7"
+          stroke="#3f3f46"
+          strokeWidth="1.8"
+        />
+        <rect x="10" y="40" width="78" height="100" rx="16" fill="#52525b" />
+        <rect x="16" y="62" width="66" height="58" rx="9" fill="#d4d4d8" />
+        <rect x="12" y="8" width="18" height="7" rx="2" fill="#fef08a" />
+        <rect x="68" y="8" width="18" height="7" rx="2" fill="#fef08a" />
+        <rect x="14" y="166" width="20" height="6" rx="2" fill="#fca5a5" />
+        <rect x="64" y="166" width="20" height="6" rx="2" fill="#fca5a5" />
+      </g>
+      <text
+        x="132"
+        y="492"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="12"
+        fontWeight="800"
+      >
+        Carport
+      </text>
+      {/* dimensi 2.75 */}
+      <g
+        stroke="#27272a"
+        strokeWidth="1"
+        fill="#18181b"
+        fontSize="10"
+        fontFamily="monospace"
+        fontWeight="700"
+      >
+        <line x1="62" y1="552" x2="204" y2="552" />
+        <line x1="62" y1="547" x2="62" y2="557" />
+        <line x1="204" y1="547" x2="204" y2="557" />
+        <rect
+          x="112"
+          y="544"
+          width="40"
+          height="14"
+          fill="#d6d3d1"
+          stroke="none"
+        />
+        <text x="132" y="555" textAnchor="middle" stroke="none">
+          2.75
+        </text>
+      </g>
+
+      {/* ============ TERAS & TAMAN DEPAN ============ */}
+      <rect x="204" y="479" width="276" height="109" fill="url(#lawn-45)" />
+      <rect
+        x="204"
+        y="456"
+        width="135"
+        height="52"
+        fill="url(#tile-45)"
+        stroke="#78350f"
+        strokeWidth="1.4"
+      />
+      <rect
+        x="274"
+        y="453"
+        width="26"
+        height="6"
+        fill="#bfeaf0"
+        stroke="#0e7490"
+        strokeWidth="1"
+      />
+      <text
+        x="272"
+        y="486"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="12"
+        fontWeight="800"
+      >
+        Teras
+      </text>
+      {/* dimensi 1.00 */}
+      <g
+        stroke="#27272a"
+        strokeWidth="1"
+        fill="#18181b"
+        fontSize="9.5"
+        fontFamily="monospace"
+        fontWeight="700"
+      >
+        <line x1="316" y1="458" x2="316" y2="508" />
+        <line x1="311" y1="458" x2="321" y2="458" />
+        <line x1="311" y1="508" x2="321" y2="508" />
+        <rect
+          x="296"
+          y="476"
+          width="30"
+          height="13"
+          fill="#efe2c4"
+          stroke="none"
+        />
+        <text x="311" y="486" textAnchor="middle" stroke="none">
+          1.00
+        </text>
+      </g>
+      {/* strip 0.44 di depan Kamar 1 */}
+      <rect
+        x="339"
+        y="479"
+        width="141"
+        height="29"
+        fill="#a8a29e"
+        opacity="0.35"
+      />
+      {/* tanaman */}
+      <Palm cx={455} cy={562} r={28} />
+      <Bush cx={370} cy={496} r={13} />
+      <Bush cx={400} cy={494} r={10} light />
+      <Bush cx={430} cy={496} r={12} />
+      <Bush cx={452} cy={528} r={14} light />
+      <Bush cx={466} cy={510} r={11} />
+      <Bush cx={228} cy={574} r={12} />
+      <Bush cx={258} cy={578} r={9} light />
+      <Palm cx={226} cy={560} r={16} />
+      {/* batu pijakan: 3 melintang + 5 vertikal */}
+      <g fill="#efe2c4" stroke="#b08a50" strokeWidth="0.9">
+        <rect x="236" y="520" width="42" height="12" />
+        <rect x="236" y="538" width="42" height="12" />
+        <rect x="236" y="556" width="42" height="12" />
+        <rect x="288" y="534" width="18" height="34" />
+        <rect x="312" y="534" width="18" height="34" />
+        <rect x="336" y="534" width="18" height="34" />
+        <rect x="360" y="534" width="18" height="34" />
+        <rect x="384" y="534" width="18" height="34" />
+        <rect x="370" y="574" width="34" height="9" />
+      </g>
+      {/* pagar kecil di sisi carport */}
+      <g stroke="#78350f" strokeWidth="1.6">
+        <line x1="190" y1="470" x2="204" y2="470" />
+        <line x1="190" y1="480" x2="204" y2="480" />
+        <line x1="190" y1="490" x2="204" y2="490" />
+      </g>
+    </svg>
+  );
+}
+
+function ArchitecturalFloorPlan({ unitId }) {
+  if (unitId === "type-36") return <FloorPlanType36 />;
+  return <FloorPlanType45 />;
+}
+
 export default function FloorPlanSection({ selectedUnitId, onSelectUnit }) {
-  const activeUnit = HOUSE_TYPES.find((u) => u.id === selectedUnitId) || HOUSE_TYPES[0];
+  const activeUnit =
+    HOUSE_TYPES.find((u) => u.id === selectedUnitId) || HOUSE_TYPES[0];
   const [zoomOpen, setZoomOpen] = useState(false);
 
   const waUrl = buildWhatsAppUrl(
-    `Halo Kak ${CONTACT_PERSON}, boleh kirimkan file denah resolusi tinggi untuk *${activeUnit.code}* Fhaira Regency 2?`
+    `Halo Kak ${CONTACT_PERSON}, boleh kirimkan file denah resolusi tinggi untuk *${activeUnit.code}* Fhaira Regency 2?`,
   );
 
   return (
@@ -408,8 +1799,8 @@ export default function FloorPlanSection({ selectedUnitId, onSelectUnit }) {
                 onClick={() => onSelectUnit(unit.id)}
                 className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
                   unit.id === activeUnit.id
-                    ? 'bg-zinc-900 text-white'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? "bg-zinc-900 text-white"
+                    : "text-zinc-600 hover:text-zinc-900"
                 }`}
               >
                 {unit.code}
@@ -451,7 +1842,8 @@ export default function FloorPlanSection({ selectedUnitId, onSelectUnit }) {
                 Rincian Ruang {activeUnit.shortName}
               </h3>
               <p className="mt-1 text-sm text-zinc-500">
-                Luas Bangunan {activeUnit.buildingArea} m² / Luas Tanah {activeUnit.landArea} m²
+                Luas Bangunan {activeUnit.buildingArea} m² / Luas Tanah{" "}
+                {activeUnit.landArea} m²
               </p>
 
               <div className="mt-6 divide-y divide-zinc-200 border-y border-zinc-200">
@@ -493,10 +1885,12 @@ export default function FloorPlanSection({ selectedUnitId, onSelectUnit }) {
           >
             <div className="mb-3 flex items-center justify-between border-b border-zinc-200 pb-3">
               <div>
-                <p className="font-serif text-lg text-zinc-900">Denah {activeUnit.code}</p>
+                <p className="font-serif text-lg text-zinc-900">
+                  Denah {activeUnit.code}
+                </p>
                 <p className="text-xs text-zinc-500">
-                  Dimensi {activeUnit.dimensions} • LT {activeUnit.landArea} m² / LB{' '}
-                  {activeUnit.buildingArea} m²
+                  Dimensi {activeUnit.dimensions} • LT {activeUnit.landArea} m²
+                  / LB {activeUnit.buildingArea} m²
                 </p>
               </div>
               <button

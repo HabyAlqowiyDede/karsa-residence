@@ -1,5 +1,11 @@
-import { useState } from 'react';
-import { Calculator, ChevronDown, ChevronUp, MessageCircle, ShieldCheck } from 'lucide-react';
+import { useState } from "react";
+import {
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
 import {
   BROCHURE_TERMS,
   CONTACT_PERSON,
@@ -7,10 +13,14 @@ import {
   SUBSIDY_BUDGET_BREAKDOWN,
   buildWhatsAppUrl,
   formatRupiah,
-} from '../data/properties';
+} from "../data/properties";
 
-export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }) {
-  const activeUnit = HOUSE_TYPES.find((u) => u.id === selectedUnitId) || HOUSE_TYPES[0];
+export default function BudgetCalculatorSection({
+  selectedUnitId,
+  onSelectUnit,
+}) {
+  const activeUnit =
+    HOUSE_TYPES.find((u) => u.id === selectedUnitId) || HOUSE_TYPES[0];
   const [extraDp, setExtraDp] = useState(0);
   const [selectedTenor, setSelectedTenor] = useState(15);
   const [showTerms, setShowTerms] = useState(false);
@@ -22,16 +32,19 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
 
   const waUrl = buildWhatsAppUrl(
     `Halo Kak ${CONTACT_PERSON}, saya tertarik simulasi anggaran *${activeUnit.code}* di Fhaira Regency 2:\n• Harga Cash: ${formatRupiah(
-      activeUnit.priceCash
+      activeUnit.priceCash,
     )}\n• DP Minimal: ${formatRupiah(activeUnit.dpMinimal)}${
-      extraDp > 0 ? ` + Tambahan DP ${formatRupiah(extraDp)}` : ''
+      extraDp > 0 ? ` + Tambahan DP ${formatRupiah(extraDp)}` : ""
     }\n• Estimasi Angsuran (${selectedTenor} Tahun): ${formatRupiah(
-      simulatedInstallment
-    )}/bulan\n\nMohon info detail berkas KPR dan jadwal akadnya.`
+      simulatedInstallment,
+    )}/bulan\n\nMohon info detail berkas KPR dan jadwal akadnya.`,
   );
 
   return (
-    <section id="anggaran" className="border-b border-zinc-200 bg-[#FAFAFA] py-20">
+    <section
+      id="anggaran"
+      className="border-b border-zinc-200 bg-[#FAFAFA] py-20"
+    >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <span className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
@@ -41,8 +54,8 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
             Skema Harga & Anggaran Resmi Brosur
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-            Seluruh rincian harga cash, DP minimal, plafon KPR, angsuran, hingga rincian biaya
-            sampai akad disajikan secara transparan.
+            Seluruh rincian harga cash, DP minimal, plafon KPR, angsuran, hingga
+            rincian biaya sampai akad disajikan secara transparan.
           </p>
         </div>
 
@@ -69,7 +82,9 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
                       setExtraDp(0);
                     }}
                     className={`cursor-pointer transition-colors ${
-                      unit.id === activeUnit.id ? 'bg-zinc-50' : 'hover:bg-zinc-50/60'
+                      unit.id === activeUnit.id
+                        ? "bg-zinc-50"
+                        : "hover:bg-zinc-50/60"
                     }`}
                   >
                     <td className="px-5 py-4 font-bold text-zinc-900">
@@ -81,8 +96,12 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
                     <td className="px-5 py-4 font-semibold text-zinc-900">
                       {formatRupiah(unit.priceCash)}
                     </td>
-                    <td className="px-5 py-4 text-zinc-700">{formatRupiah(unit.dpMinimal)}</td>
-                    <td className="px-5 py-4 text-zinc-700">{formatRupiah(unit.plafonKpr)}</td>
+                    <td className="px-5 py-4 text-zinc-700">
+                      {formatRupiah(unit.dpMinimal)}
+                    </td>
+                    <td className="px-5 py-4 text-zinc-700">
+                      {formatRupiah(unit.plafonKpr)}
+                    </td>
                     <td className="px-5 py-4 font-medium text-zinc-900">
                       {formatRupiah(unit.installments[10])}
                     </td>
@@ -115,7 +134,9 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
                   className="flex items-center justify-between border-b border-zinc-100 pb-2.5"
                 >
                   <span className="text-zinc-600">{item.label}</span>
-                  <span className="font-semibold text-zinc-900">{formatRupiah(item.amount)}</span>
+                  <span className="font-semibold text-zinc-900">
+                    {formatRupiah(item.amount)}
+                  </span>
                 </div>
               ))}
 
@@ -126,9 +147,14 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
 
               <div className="space-y-2 rounded-lg border border-zinc-100 bg-[#FAFAFA] p-3.5 text-xs">
                 {SUBSIDY_BUDGET_BREAKDOWN.deductions.map((ded) => (
-                  <div key={ded.label} className="flex items-center justify-between text-emerald-700">
+                  <div
+                    key={ded.label}
+                    className="flex items-center justify-between text-emerald-700"
+                  >
                     <span>{ded.label}</span>
-                    <span className="font-bold">− {formatRupiah(ded.amount)}</span>
+                    <span className="font-bold">
+                      − {formatRupiah(ded.amount)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -160,8 +186,8 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
                       }}
                       className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                         unit.id === activeUnit.id
-                          ? 'bg-zinc-900 text-white'
-                          : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                          ? "bg-zinc-900 text-white"
+                          : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
                       }`}
                     >
                       {unit.shortName}
@@ -176,7 +202,9 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
 
               <div className="mt-6">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-zinc-600">Tambah Uang Muka (Opsional)</span>
+                  <span className="text-zinc-600">
+                    Tambah Uang Muka (Opsional)
+                  </span>
                   <span className="font-bold tabular-nums text-zinc-900">
                     + {formatRupiah(extraDp)}
                   </span>
@@ -184,7 +212,7 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
                 <input
                   type="range"
                   min="0"
-                  max={activeUnit.id === 'type-36' ? 80000000 : 150000000}
+                  max={activeUnit.id === "type-36" ? 80000000 : 150000000}
                   step="5000000"
                   value={extraDp}
                   onChange={(e) => setExtraDp(Number(e.target.value))}
@@ -210,8 +238,8 @@ export default function BudgetCalculatorSection({ selectedUnitId, onSelectUnit }
                       onClick={() => setSelectedTenor(t)}
                       className={`rounded-lg border py-2.5 text-xs font-semibold transition-colors ${
                         selectedTenor === t
-                          ? 'border-zinc-900 bg-zinc-900 text-white'
-                          : 'border-zinc-200 bg-[#FAFAFA] text-zinc-700 hover:border-zinc-400'
+                          ? "border-zinc-900 bg-zinc-900 text-white"
+                          : "border-zinc-200 bg-[#FAFAFA] text-zinc-700 hover:border-zinc-400"
                       }`}
                     >
                       {t} Tahun
