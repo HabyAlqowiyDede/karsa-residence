@@ -24,7 +24,7 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <p className="text-sm font-bold tracking-tight text-zinc-900">
-              Fhaira Regency 2
+              Fhaira Property
             </p>
             <p className="mt-1 text-xs text-zinc-500">by Fhaira Property</p>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-600">
@@ -80,8 +80,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 border-t border-zinc-200 pt-6 text-xs text-zinc-400">
-          © {new Date().getFullYear()} Fhaira Property. Seluruh hak cipta
-          dilindungi.
+          © {new Date().getFullYear()}
         </div>
       </div>
     </footer>
