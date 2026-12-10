@@ -2,8 +2,8 @@ import { useState } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import AdvantagesSection from "./components/AdvantagesSection";
+import FloatingMaps from "./components/FloatingMaps";
 import FeaturedUnitsSection from "./components/FeaturedUnitsSection";
-import ArchitectureSection from "./components/ArchitectureSection";
 import FloorPlanSection from "./components/FloorPlanSection";
 import SpecificationsSection from "./components/SpecificationsSection";
 import SitePlanSection from "./components/SitePlanSection";
@@ -25,7 +25,7 @@ export default function App() {
           selectedUnitId={selectedUnitId}
           onSelectUnit={setSelectedUnitId}
         />
-        <ArchitectureSection selectedUnitId={selectedUnitId} />
+
         <FloorPlanSection
           selectedUnitId={selectedUnitId}
           onSelectUnit={setSelectedUnitId}
@@ -39,6 +39,7 @@ export default function App() {
         <ContactWhatsAppSection selectedUnitId={selectedUnitId} />
       </main>
       <Footer />
+      <FloatingMaps />
       <FloatingWhatsApp />
     </div>
   );
